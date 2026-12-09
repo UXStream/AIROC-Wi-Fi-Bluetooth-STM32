@@ -2078,6 +2078,8 @@ static uint32_t whd_wifi_check_join_status(whd_interface_t ifp)
         case JOIN_PROBE_RESPONSE | JOIN_AUTHENTICATED | JOIN_LINK_READY | JOIN_SSID_SET | JOIN_EAPOL_KEY_FAILURE:
             return WHD_EAPOL_KEY_FAILURE;
 
+        /* Without probing, e.g. joining after a deauth, there is no WLC_E_PROBRESP_MSG */
+        case JOIN_AUTHENTICATED | JOIN_LINK_READY | JOIN_SSID_SET | JOIN_SECURITY_COMPLETE:
         case JOIN_PROBE_RESPONSE | JOIN_AUTHENTICATED | JOIN_LINK_READY | JOIN_SSID_SET | JOIN_SECURITY_COMPLETE:
             return WHD_SUCCESS;
 
