@@ -2058,6 +2058,12 @@ static uint32_t whd_wifi_check_join_status(whd_interface_t ifp)
         return ( (join_status & JOIN_AUTH_FAILED) != 0 ) ? WHD_AUTHENTICATION_FAILED : WHD_ASSOCIATION_FAILED;
     }
 
+    /* Without probing, e.g. a quick rejoin, there is no WLC_E_PROBRESP_MSG */
+    if (join_status & JOIN_AUTHENTICATED)
+    {
+        join_status |= JOIN_PROBE_RESPONSE;
+    }
+
     switch (join_status & ~(JOIN_AUTH_FAILED | JOIN_SSID_FAILED))
     {
         case JOIN_NO_NETWORKS:
