@@ -538,6 +538,7 @@ typedef struct
     whd_ssid_t                    SSID;
     whd_mac_t                     sta_mac;
     cy_wcm_wifi_band_t            band;
+    uint8_t                       channel;
     uint8_t                       key[CY_WCM_MAX_PASSPHRASE_LEN];
     uint8_t                       keylen;
     whd_security_t                security;
@@ -545,6 +546,16 @@ typedef struct
 }wcm_ap_details;
 
 static wcm_ap_details connected_ap_details;
+
+static whd_802_11_band_t wcm_to_whd_band(cy_wcm_wifi_band_t band)
+{
+    switch (band)
+    {
+    case CY_WCM_WIFI_BAND_2_4GHZ: return WHD_802_11_BAND_2_4GHZ;
+    case CY_WCM_WIFI_BAND_6GHZ:   return WHD_802_11_BAND_6GHZ;
+    default:                      return WHD_802_11_BAND_5GHZ;
+    }
+}
 
 typedef struct
 {
@@ -1470,7 +1481,8 @@ cy_rslt_t cy_wcm_connect_ap(cy_wcm_connect_params_t *connect_params, cy_wcm_ip_a
             memset(&ap, 0, sizeof(whd_scan_result_t));
             ap.security = security;
             ap.SSID.length = ssid.length;
-            ap.channel = CY_WCM_DEFAULT_STA_CHANNEL;
+            ap.channel = (connect_params->channel != 0) ? connect_params->channel : CY_WCM_DEFAULT_STA_CHANNEL;
+            ap.band = wcm_to_whd_band(connect_params->band);
             memcpy(ap.SSID.value, ssid.value, ap.SSID.length + 1);
             memcpy(ap.BSSID.octet, bssid.octet, CY_WCM_MAC_ADDR_LEN);
             /*
@@ -1679,6 +1691,7 @@ cy_rslt_t cy_wcm_connect_ap(cy_wcm_connect_params_t *connect_params, cy_wcm_ip_a
             connected_ap_details.SSID.length = ssid.length;
             connected_ap_details.keylen = keylen;
             connected_ap_details.band = connect_params->band;
+            connected_ap_details.channel = connect_params->channel;
             memcpy(connected_ap_details.key, key, keylen+1);
             memcpy(connected_ap_details.SSID.value, ssid.value, connected_ap_details.SSID.length+1);
             memcpy(connected_ap_details.sta_mac.octet, bssid.octet, CY_WCM_MAC_ADDR_LEN);
@@ -3915,6 +3928,9 @@ static void handshake_error_callback(void *arg)
         if(!NULL_MAC(connected_ap_details.sta_mac.octet))
         {
             whd_scan_result_t ap;
+            memset(&ap, 0, sizeof(ap));
+            ap.channel = connected_ap_details.channel;
+            ap.band = wcm_to_whd_band(connected_ap_details.band);
             ap.security = connected_ap_details.security;
             ap.SSID.length = connected_ap_details.SSID.length;
             memcpy(ap.SSID.value, connected_ap_details.SSID.value, ap.SSID.length);
