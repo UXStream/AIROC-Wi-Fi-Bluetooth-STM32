@@ -518,7 +518,7 @@ typedef struct
     cy_wcm_ip_setting_t      *static_ip_settings;  /**< Static IP settings of the device (optional). */
     cy_wcm_wifi_band_t       band;                 /**< Radio band to be connected (optional). */
     cy_wcm_itwt_profile_t    itwt_profile;         /**< Individual TWT profile */
-    uint8_t                  channel;              /**< Channel of the AP given by BSSID, on band (optional). The join then skips the association scan. */
+    uint8_t                  channel;              /**< Channel of the AP given by BSSID, on band (optional). The join then skips the association scan. Ignored when band is CY_WCM_WIFI_BAND_ANY. */
 } cy_wcm_connect_params_t;
 
 /**

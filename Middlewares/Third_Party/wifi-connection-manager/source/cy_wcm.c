@@ -547,14 +547,19 @@ typedef struct
 
 static wcm_ap_details connected_ap_details;
 
-static whd_802_11_band_t wcm_to_whd_band(cy_wcm_wifi_band_t band)
+/* whd_wifi_join_specific reads ap->band only with a non-zero channel. Without a specific band, the join keeps the association scan. */
+static void wcm_set_join_channel(whd_scan_result_t *ap, uint8_t channel, cy_wcm_wifi_band_t band)
 {
     switch (band)
     {
-    case CY_WCM_WIFI_BAND_2_4GHZ: return WHD_802_11_BAND_2_4GHZ;
-    case CY_WCM_WIFI_BAND_6GHZ:   return WHD_802_11_BAND_6GHZ;
-    default:                      return WHD_802_11_BAND_5GHZ;
+    case CY_WCM_WIFI_BAND_2_4GHZ: ap->band = WHD_802_11_BAND_2_4GHZ; break;
+    case CY_WCM_WIFI_BAND_5GHZ:   ap->band = WHD_802_11_BAND_5GHZ;   break;
+    case CY_WCM_WIFI_BAND_6GHZ:   ap->band = WHD_802_11_BAND_6GHZ;   break;
+    default:
+        ap->channel = CY_WCM_DEFAULT_STA_CHANNEL;
+        return;
     }
+    ap->channel = channel;
 }
 
 typedef struct
@@ -1481,8 +1486,7 @@ cy_rslt_t cy_wcm_connect_ap(cy_wcm_connect_params_t *connect_params, cy_wcm_ip_a
             memset(&ap, 0, sizeof(whd_scan_result_t));
             ap.security = security;
             ap.SSID.length = ssid.length;
-            ap.channel = (connect_params->channel != 0) ? connect_params->channel : CY_WCM_DEFAULT_STA_CHANNEL;
-            ap.band = wcm_to_whd_band(connect_params->band);
+            wcm_set_join_channel(&ap, connect_params->channel, connect_params->band);
             memcpy(ap.SSID.value, ssid.value, ap.SSID.length + 1);
             memcpy(ap.BSSID.octet, bssid.octet, CY_WCM_MAC_ADDR_LEN);
             /*
@@ -3929,8 +3933,7 @@ static void handshake_error_callback(void *arg)
         {
             whd_scan_result_t ap;
             memset(&ap, 0, sizeof(ap));
-            ap.channel = connected_ap_details.channel;
-            ap.band = wcm_to_whd_band(connected_ap_details.band);
+            wcm_set_join_channel(&ap, connected_ap_details.channel, connected_ap_details.band);
             ap.security = connected_ap_details.security;
             ap.SSID.length = connected_ap_details.SSID.length;
             memcpy(ap.SSID.value, connected_ap_details.SSID.value, ap.SSID.length);
